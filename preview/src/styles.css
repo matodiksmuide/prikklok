@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1c2438;
+  --color-ink-soft: #2a3450;
+  --color-night: #12182a;
+  --color-cream: #f6f0e4;
+  --color-cream-deep: #e7dcc8;
+  --color-gold: #e8a23a;
+  --color-gold-deep: #b8732a;
+  --color-moss: #5c7a55;
+  --color-cinnabar: #c4523a;
+  --color-paper: #fffaf2;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Nunito", "Avenir Next", "Segoe UI", sans-serif;
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-night);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+}
+
+@utility touch-none {
+  touch-action: none;
+}
+
+@keyframes castle-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes castle-float {
+  from {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+}
+
+.castle-rise {
+  animation: castle-rise 0.35s ease;
+}
+
+.castle-float {
+  animation: castle-float 0.8s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .castle-rise,
+  .castle-float {
+    animation: none;
+  }
+}
