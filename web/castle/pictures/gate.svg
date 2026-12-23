@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Lantern gate">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <ellipse cx="400" cy="360" rx="280" ry="28" fill="#2a1a12"/>
+  <path d="M120 340 V150 h560 v190" fill="#4a2e22" stroke="#e6b15a" stroke-width="6"/>
+  <path d="M250 340 V190 h300 v150" fill="#1a100c"/>
+  <circle cx="400" cy="120" r="36" fill="#e6b15a"/>
+  <path d="M400 84 v-40 M372 100 h56" stroke="#f4e6cf" stroke-width="6"/>
+  <rect x="180" y="200" width="36" height="54" rx="8" fill="#f4c56a"/>
+  <rect x="584" y="200" width="36" height="54" rx="8" fill="#f4c56a"/>
+  <path d="M60 300 q80 -80 140 -20" fill="none" stroke="#d4533a" stroke-width="8"/>
+
+</svg>

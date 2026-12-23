@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Hollow Commander">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <path d="M180 340 L400 60 L620 340 Z" fill="#2a1812" stroke="#e6b15a" stroke-width="6"/>
+  <rect x="330" y="200" width="140" height="140" fill="#1a100c"/>
+  <path d="M300 200 h200" stroke="#d4533a" stroke-width="14"/>
+  <circle cx="370" cy="250" r="10" fill="#e6b15a"/>
+  <circle cx="430" cy="250" r="10" fill="#e6b15a"/>
+  <path d="M360 300 h80" stroke="#f4e6cf" stroke-width="6"/>
+  <path d="M400 60 l20 40 h-40 z" fill="#d4533a"/>
+
+</svg>

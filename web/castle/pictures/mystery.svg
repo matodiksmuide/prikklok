@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Sleeping dragon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <ellipse cx="400" cy="250" rx="150" ry="70" fill="#2a1a12"/>
+  <path d="M330 230 c20 -80 120 -80 140 0 c-20 20 -120 20 -140 0z" fill="#7ea36b"/>
+  <path d="M400 160 c30 -40 70 -20 60 20 c-30 -10 -50 0 -60 -20z" fill="#d4533a"/>
+  <circle cx="470" cy="150" r="10" fill="#e6b15a"/>
+  <ellipse cx="250" cy="300" rx="40" ry="16" fill="#e6b15a" opacity="0.8"/>
+  <ellipse cx="300" cy="320" rx="28" ry="12" fill="#f4c56a"/>
+
+</svg>

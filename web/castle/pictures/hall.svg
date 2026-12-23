@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Hall fight">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <rect x="70" y="40" width="660" height="300" fill="#24160f"/>
+  <path d="M70 40 h660 l-40 70 h-580 z" fill="#5a3424"/>
+  <rect x="140" y="150" width="70" height="160" fill="#6a4030"/>
+  <rect x="590" y="150" width="70" height="160" fill="#6a4030"/>
+  <circle cx="400" cy="150" r="46" fill="#1a100c" stroke="#e6b15a" stroke-width="8"/>
+  <path d="M300 300 h200" stroke="#d4533a" stroke-width="10"/>
+  <path d="M250 120 q40 -50 80 0" fill="none" stroke="#f4e6cf" stroke-width="4"/>
+  <path d="M470 120 q40 -50 80 0" fill="none" stroke="#f4e6cf" stroke-width="4"/>
+
+</svg>

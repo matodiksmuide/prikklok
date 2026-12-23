@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Hollow squire">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <rect x="220" y="80" width="360" height="250" rx="20" fill="#3a241c" stroke="#e6b15a" stroke-width="6"/>
+  <path d="M280 250 h240 l-20 50 h-200 z" fill="#d4533a"/>
+  <circle cx="400" cy="170" r="48" fill="#1a100c"/>
+  <circle cx="382" cy="164" r="6" fill="#e6b15a"/>
+  <circle cx="418" cy="164" r="6" fill="#e6b15a"/>
+  <path d="M360 200 q40 24 80 0" fill="none" stroke="#f4e6cf" stroke-width="4"/>
+  <path d="M120 300 q60 -90 100 -10" fill="none" stroke="#7ea36b" stroke-width="8"/>
+
+</svg>

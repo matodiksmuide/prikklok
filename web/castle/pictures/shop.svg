@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-label="Treasure stall">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2418"/>
+      <stop offset="1" stop-color="#140c09"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#sky)"/>
+  
+  <path d="M140 180 h520 l-40 40 h-440 z" fill="#6a4030"/>
+  <rect x="180" y="220" width="440" height="120" fill="#3a2418"/>
+  <rect x="220" y="250" width="80" height="60" rx="8" fill="#e6b15a"/>
+  <circle cx="360" cy="280" r="28" fill="#d4533a"/>
+  <rect x="430" y="250" width="120" height="50" fill="#f4e6cf"/>
+  <path d="M160 170 q240 -80 480 0" fill="none" stroke="#f4c56a" stroke-width="8"/>
+
+</svg>
