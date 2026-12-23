@@ -269,7 +269,7 @@ export function enterNode(run: Run, id: string): Run {
     next.phase = "reward";
     next.rewardTag = "card";
     next.reward = shuffle(offerPool(run.discipline), next).slice(0, 3);
-    next.notice = say("The shelves offer one spell. You may walk away.", "De planken bieden \u00e9\u00e9n spreuk. Je mag weglopen.");
+    next.notice = say("The shelves offer one spell. You may walk away.", "De planken bieden één spreuk. Je mag weglopen.");
     return next;
   }
   if (node.kind === "shop") {
@@ -291,7 +291,7 @@ export function forgeHere(run: Run, uid: string): Run {
       ...run,
       deck: run.deck.map((item) => (item.uid === uid ? { ...item, plus: Math.min(6, item.plus + 3) } : item)),
     },
-    say("The fire tempers one card.", "Het vuur tempert \u00e9\u00e9n kaart."),
+    say("The fire tempers one card.", "Het vuur tempert één kaart."),
   );
 }
 
