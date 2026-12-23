@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { CARD_MAP } from "./data.ts";
 import {
+  buyRelic,
   chooseClass,
   chooseCompanion,
   chooseRelic,
@@ -12,7 +13,11 @@ import {
   enterNode,
   eventChoice,
   forecast,
+  healShop,
+  offerPurse,
+  openNodes,
   playCard,
+  PRICES,
   releaseEcho,
   removeCard,
   restHere,
@@ -221,6 +226,99 @@ describe("map and rewards", () => {
     assert.equal(run.phase, "summary");
     assert.ok(run.relics.includes(relic));
     assert.equal(chooseRelic(run, relic).relics.filter((id) => id === relic).length, 1);
+  });
+});
+
+describe("purse", () => {
+  it("spends a full elite purse down to empty", () => {
+    let run = ready();
+    run = { ...run, at: "shop", gold: 90, phase: "shop" };
+    run = buyRelic(run);
+    assert.equal(run.gold, 90 - PRICES.relic);
+    assert.equal(run.relics.length, 1);
+    const uid = run.deck[0]?.uid;
+    assert.ok(uid);
+    run = removeCard(run, uid);
+    run = healShop(run);
+    assert.equal(run.gold, 0);
+  });
+
+  it("will not sell the dragon heart to a crowned walker", () => {
+    let run = ready();
+    run = {
+      ...run,
+      relics: ["crown"],
+      at: "shop",
+      gold: 90,
+      phase: "shop",
+      map: run.map.map((node) =>
+        node.id === "shop" && node.shop ? { ...node, shop: { ...node.shop, relic: "dragon-heart" } } : node,
+      ),
+    };
+    const bought = buyRelic(run);
+    assert.equal(bought.gold, 90);
+    assert.deepEqual(bought.relics, ["crown"]);
+  });
+
+  it("burns a fresh deck down to seven for the door", () => {
+    let run = ready();
+    run = {
+      ...run,
+      map: run.map.map((node) => (node.id === "event" ? { ...node, event: "door" } : node)),
+    };
+    run = restHere(enterNode(run, "rest"));
+    run = enterNode(run, "event");
+    assert.equal(run.deck.length, 10);
+    run = eventChoice(run, "trim");
+    assert.equal(run.deck.length, 7);
+    assert.equal(run.phase, "map");
+    assert.equal(run.relics.length, 1);
+  });
+
+  it("lets an empty purse open the door", () => {
+    let run = ready();
+    run = {
+      ...run,
+      map: run.map.map((node) => (node.id === "event" ? { ...node, event: "door" } : node)),
+    };
+    run = enterNode(run, "rest");
+    run = offerPurse(run);
+    assert.equal(run.gold, 0);
+    run = enterNode(run, "event");
+    run = eventChoice(run, "try");
+    assert.ok(run.relics.includes("last-coin"));
+  });
+
+  it("gives Lotil six armour when the banner is up", () => {
+    const run = { ...chooseCompanion(chooseClass(createRun(3, false, "en"), "ronin"), "lotil"), relics: ["banner" as const] };
+    const battle = startBattle(run, ["shade"]);
+    assert.equal(battle.block, 6);
+  });
+
+  it("pays the elite in a relic before the stall", () => {
+    let run = { ...ready(), at: "fight" };
+    run = enterNode(run, "elite");
+    assert.equal(run.phase, "battle");
+    const battle = run.battle;
+    assert.ok(battle);
+    battle.phase = "won";
+    run = takeBattle(run, battle);
+    assert.equal(run.result, null);
+    assert.equal(run.rewardTag, "relic");
+    assert.equal(run.relicChoices?.length, 3);
+    const relic = run.relicChoices?.[0];
+    assert.ok(relic);
+    run = chooseRelic(run, relic);
+    assert.equal(run.phase, "map");
+    assert.ok(run.relics.includes(relic));
+    assert.ok(openNodes(run).some((node) => node.id === "shop"));
+  });
+
+  it("lets the library turn toward the stall or the commander", () => {
+    const run = ready();
+    const library = run.map.find((node) => node.id === "library");
+    assert.ok(library?.next.includes("shop"));
+    assert.ok(library?.next.includes("boss"));
   });
 });
 

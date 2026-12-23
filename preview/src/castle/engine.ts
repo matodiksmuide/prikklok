@@ -84,7 +84,7 @@ export type MapNode = {
 export type RunPhase = "class" | "friend" | "map" | "battle" | "reward" | "shop" | "smith" | "event" | "room" | "summary";
 
 export type Run = {
-  version: 1;
+  version: 2;
   seed: number;
   rng: number;
   daily: boolean;
@@ -111,7 +111,9 @@ export type Run = {
   cause: Line | null;
 };
 
-export const RULES_VERSION = 1 as const;
+export const RULES_VERSION = 2 as const;
+
+export const PRICES = { card: 25, relic: 50, remove: 25, heal: 15, upgrade: 40 } as const;
 
 /** Same UTC day, same seed, on this device only. Not a ranked result. */
 export function dailySeed(day = new Date().toISOString().slice(0, 10)) {
@@ -160,7 +162,7 @@ export function text(line: Line, lang: Lang) {
 
 export function createRun(seed: number, daily: boolean, lang: Lang): Run {
   return {
-    version: 1,
+    version: RULES_VERSION,
     seed,
     rng: seed >>> 0 || 1,
     daily,
@@ -211,12 +213,11 @@ function buildMap(run: Run): MapNode[] {
   const combats = ["armour", "banner", "shade", "sprite", "shade"];
   const first = pick(run, combats);
   const event = pick(run, ["dragon", "merchant", "restaurant", "portrait", "door"]);
-  const relicPool = RELICS.map((relic) => relic.id);
   return [
     { id: "entry", kind: "event", name: say("Gate", "Poort"), next: ["rest", "fight"], done: true },
     { id: "rest", kind: "rest", name: say("Fireplace", "Haard"), next: ["event"], done: false },
     { id: "fight", kind: "combat", name: say("Hall fight", "Zaalgevecht"), next: ["elite"], done: false, enemies: [first] },
-    { id: "library", kind: "library", name: say("Library", "Bibliotheek"), next: ["boss"], done: false },
+    { id: "library", kind: "library", name: say("Library", "Bibliotheek"), next: ["shop", "boss"], done: false },
     { id: "elite", kind: "elite", name: say("Elite", "Elite"), next: ["shop"], done: false, enemies: ["squire"] },
     {
       id: "event",
@@ -232,7 +233,7 @@ function buildMap(run: Run): MapNode[] {
       name: say("Merchant", "Handelaar"),
       next: ["boss"],
       done: false,
-      shop: { cards: shuffle(offerPool(run.discipline), run).slice(0, 3), relic: pick(run, relicPool) },
+      shop: { cards: shuffle(offerPool(run.discipline), run).slice(0, 3), relic: offerRelic(run) },
     },
     { id: "boss", kind: "boss", name: say("Hollow Commander", "Holle bevelhebber"), next: [], done: false, enemies: ["commander"] },
   ];
@@ -242,6 +243,22 @@ function offerPool(discipline: Discipline | null) {
   return Object.values(CARD_MAP)
     .filter((card) => !card.discipline || card.discipline === discipline)
     .map((card) => card.id);
+}
+
+function relicPool(run: Run): RelicId[] {
+  let pool = RELICS.map((relic) => relic.id).filter((id) => !run.relics.includes(id));
+  if (run.relics.includes("crown")) pool = pool.filter((id) => id !== "dragon-heart");
+  if (run.relics.includes("dragon-heart")) pool = pool.filter((id) => id !== "crown");
+  return pool;
+}
+
+function offerRelic(run: Run): RelicId {
+  const pool = relicPool(run);
+  return pick(run, pool.length ? pool : RELICS.map((relic) => relic.id));
+}
+
+function relicDraft(run: Run, n: number): RelicId[] {
+  return shuffle(relicPool(run), run).slice(0, n);
 }
 
 export function openNodes(run: Run) {
@@ -268,8 +285,12 @@ export function enterNode(run: Run, id: string): Run {
   if (node.kind === "library") {
     next.phase = "reward";
     next.rewardTag = "card";
+    next.relicChoices = relicDraft(next, 3);
     next.reward = shuffle(offerPool(run.discipline), next).slice(0, 3);
-    next.notice = say("The shelves offer one spell. You may walk away.", "De planken bieden één spreuk. Je mag weglopen.");
+    next.notice = say(
+      "One relic from the case, then one spell. You may refuse either. The stall is downstairs.",
+      "Eén relikwie uit de kast, daarna één spreuk. Je mag beide weigeren. De kraam is beneden.",
+    );
     return next;
   }
   if (node.kind === "shop") {
@@ -292,6 +313,15 @@ export function forgeHere(run: Run, uid: string): Run {
       deck: run.deck.map((item) => (item.uid === uid ? { ...item, plus: Math.min(6, item.plus + 3) } : item)),
     },
     say("The fire tempers one card.", "Het vuur tempert één kaart."),
+  );
+}
+
+export function offerPurse(run: Run): Run {
+  if (run.phase !== "room" || run.gold <= 0) return run;
+  const spent = run.gold;
+  return finishRoom(
+    { ...run, gold: 0 },
+    say(`The fire eats ${spent} gold. An empty purse is a kind of key.`, `Het vuur eet ${spent} goud. Een lege beurs is een soort sleutel.`),
   );
 }
 
@@ -390,7 +420,7 @@ function beginTurn(battle: Battle) {
   battle.pouch = 0;
   battle.lostHp = 0;
   battle.turn += 1;
-  if (battle.companion === "lotil") battle.block += 3;
+  if (battle.companion === "lotil") battle.block += battle.relics.includes("banner") ? 6 : 3;
   if (battle.companion === "kwaki") battle.hp = Math.min(battle.maxHp, battle.hp + 2);
   const need = Math.max(0, 5 - battle.hand.length);
   draw(battle, need);
@@ -739,20 +769,32 @@ export function takeBattle(run: Run, battle: Battle): Run {
     next.result = "lose";
     next.cause = say("Your health reached zero.", "Je leven werd nul.");
     next.battle = battle;
+    next.relicChoices = null;
     next.stats.rooms += 1;
     return next;
   }
   const node = next.map.find((item) => item.id === next.at);
-  const gold = node?.kind === "boss" ? 60 : node?.kind === "elite" ? 32 : 18;
-  next.gold += gold;
+  const gold = node?.kind === "elite" ? 30 : node?.kind === "boss" ? 0 : 20;
+  if (gold) next.gold += gold;
   if (node?.kind === "boss") {
     next.stats.rooms += 1;
     next.phase = "summary";
     next.result = "win";
-    next.cause = say("The commander folds.", "De bevelhebber valt.");
+    next.cause = say("The commander folds. The purse does not grow after the last door.", "De bevelhebber valt. De beurs groeit niet na de laatste deur.");
     next.map = next.map.map((item) => (item.id === next.at ? { ...item, done: true } : item));
-    const reward = shuffle(RELICS.map((relic) => relic.id).filter((id) => !next.relics.includes(id)), next);
-    next.relicChoices = reward.slice(0, 3);
+    const reward = relicDraft(next, 3);
+    next.relicChoices = reward;
+    return next;
+  }
+  if (node?.kind === "elite") {
+    next.phase = "reward";
+    next.rewardTag = "relic";
+    next.reward = null;
+    next.relicChoices = relicDraft(next, 3);
+    next.notice = say(
+      `The elite pays ${gold} gold. Take a relic you can carry into the stall, or leave it.`,
+      `De elite betaalt ${gold} goud. Neem een relikwie mee naar de kraam, of laat het liggen.`,
+    );
     return next;
   }
   next.phase = "reward";
@@ -772,18 +814,35 @@ export function chooseReward(run: Run, id: string | null): Run {
     next.deck = [...next.deck, { uid: `r${next.deck.length}-${id}`, id, plus: 0 }];
   }
   if (run.at === "boss" && run.result === "win") return next;
-  return finishRoom(next, next.notice ?? say("Onward.", "Verder."));
+  return finishRoom({ ...next, relicChoices: null }, next.notice ?? say("Onward.", "Verder."));
 }
 
 export function chooseRelic(run: Run, id: RelicId | null): Run {
   let next = { ...run };
   if (id && !next.relics.includes(id)) next = grantRelic(next, id);
   if (next.result === "win") return { ...next, phase: "summary", relicChoices: null };
-  return finishRoom(next, say("The relic is yours.", "Het relikwie is van jou."));
+  const took = Boolean(id && next.relics.includes(id));
+  return finishRoom(
+    next,
+    took ? say("The relic is yours.", "Het relikwie is van jou.") : say("You leave the relic.", "Je laat het relikwie liggen."),
+  );
+}
+
+export function holdRelic(run: Run, id: RelicId): Run {
+  if (run.result === "win" || !run.relicChoices?.includes(id)) return run;
+  const next = grantRelic(run, id);
+  if (!next.relics.includes(id)) return run;
+  return {
+    ...next,
+    relicChoices: null,
+    notice: say("The relic is yours. Take a spell, or walk on.", "Het relikwie is van jou. Neem een spreuk, of loop door."),
+  };
 }
 
 export function grantRelic(run: Run, id: RelicId): Run {
   if (run.relics.includes(id)) return run;
+  if (id === "crown" && run.relics.includes("dragon-heart")) return run;
+  if (id === "dragon-heart" && run.relics.includes("crown")) return run;
   const next = { ...run, relics: [...run.relics, id] };
   if (id === "crown") {
     next.maxHp = Math.max(20, Math.round(next.maxHp * 0.75));
@@ -796,30 +855,32 @@ export function buyCard(run: Run, id: string): Run {
   const node = run.map.find((item) => item.id === run.at);
   const stock = node?.shop?.cards ?? [];
   const at = stock.indexOf(id);
-  if (run.gold < 40 || !CARD_MAP[id] || at < 0) return run;
+  if (run.gold < PRICES.card || !CARD_MAP[id] || at < 0) return run;
   const cards = stock.filter((_, index) => index !== at);
   const map = run.map.map((item) => (item.id === run.at && item.shop ? { ...item, shop: { ...item.shop, cards } } : item));
-  return { ...run, gold: run.gold - 40, map, deck: [...run.deck, { uid: `s${run.deck.length}-${id}-${run.gold}`, id, plus: 0 }] };
+  return { ...run, gold: run.gold - PRICES.card, map, deck: [...run.deck, { uid: `s${run.deck.length}-${id}-${run.gold}`, id, plus: 0 }] };
 }
 
 export function buyRelic(run: Run): Run {
   const node = run.map.find((item) => item.id === run.at);
   const id = node?.shop?.relic;
-  if (!id || run.gold < 70 || run.relics.includes(id)) return run;
-  return grantRelic({ ...run, gold: run.gold - 70 }, id);
+  if (!id || run.gold < PRICES.relic || run.relics.includes(id)) return run;
+  if (id === "crown" && run.relics.includes("dragon-heart")) return run;
+  if (id === "dragon-heart" && run.relics.includes("crown")) return run;
+  return grantRelic({ ...run, gold: run.gold - PRICES.relic }, id);
 }
 
 export function removeCard(run: Run, uid: string): Run {
-  if (run.gold < 30 || run.deck.length < 6) return run;
+  if (run.gold < PRICES.remove || run.deck.length < 6) return run;
   if (!run.deck.some((card) => card.uid === uid)) return run;
-  const next: Run = { ...run, gold: run.gold - 30, deck: run.deck.filter((card) => card.uid !== uid) };
+  const next: Run = { ...run, gold: run.gold - PRICES.remove, deck: run.deck.filter((card) => card.uid !== uid) };
   if (!next.relics.includes("mimic")) return next;
   return { ...next, maxHp: next.maxHp + 8 };
 }
 
 export function healShop(run: Run): Run {
-  if (run.gold < 25) return run;
-  return { ...run, gold: run.gold - 25, hp: Math.min(run.maxHp, run.hp + 20) };
+  if (run.gold < PRICES.heal) return run;
+  return { ...run, gold: run.gold - PRICES.heal, hp: Math.min(run.maxHp, run.hp + 20) };
 }
 
 export function leaveShop(run: Run): Run {
@@ -827,10 +888,10 @@ export function leaveShop(run: Run): Run {
 }
 
 export function upgradeCard(run: Run, uid: string): Run {
-  if (run.gold < 50) return run;
+  if (run.gold < PRICES.upgrade) return run;
   return {
     ...run,
-    gold: run.gold - 50,
+    gold: run.gold - PRICES.upgrade,
     deck: run.deck.map((card) => (card.uid === uid && card.plus < 6 ? { ...card, plus: card.plus + 3 } : card)),
   };
 }
@@ -857,7 +918,7 @@ export function eventChoice(run: Run, choice: string): Run {
   if (event === "merchant") {
     if (choice === "trade" && next.deck.length >= 8) {
       const cut = shuffle(next.deck, next).slice(0, 3).map((card) => card.uid);
-      const relic = pick(next, RELICS.map((item) => item.id));
+      const relic = offerRelic(next);
       return finishRoom(
         grantRelic({ ...next, deck: next.deck.filter((card) => !cut.includes(card.uid)) }, relic),
         say("Three cards for a sealed relic.", "Drie kaarten voor een verzegeld relikwie."),
@@ -890,6 +951,19 @@ export function eventChoice(run: Run, choice: string): Run {
       );
     }
     return finishRoom(next, say("You leave the portrait staring.", "Je laat het portret staren."));
+  }
+  if (event === "door" && choice === "trim" && next.deck.length >= 8) {
+    const cut = shuffle(next.deck, next).slice(0, 3).map((card) => card.uid);
+    const deck = next.deck.filter((card) => !cut.includes(card.uid));
+    const trimmed = { ...next, deck };
+    if (deck.length === 7) {
+      const relic = pick(trimmed, ["hourglass", "pocket", "bell"] as RelicId[]);
+      return finishRoom(
+        grantRelic(trimmed, relic),
+        say("Exactly seven cards. The door agrees.", "Precies zeven kaarten. De deur stemt toe."),
+      );
+    }
+    return finishRoom(trimmed, say("Three cards burn. The door wanted seven.", "Drie kaarten branden. De deur wilde zeven."));
   }
   if (choice === "try") {
     if (next.gold === 0 && !next.relics.includes("last-coin")) {

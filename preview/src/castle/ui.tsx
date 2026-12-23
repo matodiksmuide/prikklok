@@ -17,11 +17,14 @@ import {
   forecast,
   forgeHere,
   healShop,
+  holdRelic,
   intentOf,
   leaveShop,
   merchantOffer,
+  offerPurse,
   openNodes,
   playCard,
+  PRICES,
   releaseEcho,
   removeCard,
   repeatLast,
@@ -163,7 +166,13 @@ export function CastleApp() {
             }}
           />
         ) : run.phase === "room" ? (
-          <Fireplace run={run} lang={lang} onRest={() => commit(restHere(run))} onForge={(uid) => commit(forgeHere(run, uid))} />
+          <Fireplace
+            run={run}
+            lang={lang}
+            onRest={() => commit(restHere(run))}
+            onForge={(uid) => commit(forgeHere(run, uid))}
+            onPurse={() => commit(offerPurse(run))}
+          />
         ) : run.phase === "event" ? (
           <Mystery run={run} lang={lang} onChoose={(choice) => commit(eventChoice(run, choice))} />
         ) : run.phase === "shop" ? (
@@ -178,7 +187,13 @@ export function CastleApp() {
             onLeave={() => commit(leaveShop(run))}
           />
         ) : run.phase === "reward" ? (
-          <Reward run={run} lang={lang} onTake={(id) => commit(chooseReward(run, id))} />
+          <Reward
+            run={run}
+            lang={lang}
+            onTake={(id) => commit(chooseReward(run, id))}
+            onHold={(id) => commit(holdRelic(run, id))}
+            onRelic={(id) => commit(chooseRelic(run, id))}
+          />
         ) : run.phase === "battle" && battle ? (
           <Fight
             run={run}
@@ -354,14 +369,18 @@ function Road({
 }) {
   const open = new Set(openNodes(run).map((node) => node.id));
   const roads = [
-    ["rest", "event", "library", "boss"],
+    ["rest", "event", "library", "shop", "boss"],
     ["fight", "elite", "shop", "boss"],
   ];
   return (
     <section>
       <h1 className="font-display text-4xl leading-none">{tx("Two roads", "Twee wegen", lang)}</h1>
       <p className="mt-2 text-sm text-cream/70">
-        {tx("The fire mends. The lower hall pays better and hits harder. Seed", "De haard heelt. De onderste zaal betaalt meer en slaat harder. Zaad", lang)} {run.seed}
+        {tx(
+          "The fire mends, or you can feed it your gold. The library lends a relic before the commander. The lower hall pays, then sells. Seed",
+          "De haard heelt, of je voert haar je goud. De bibliotheek leent een relikwie voor de bevelhebber. De onderste zaal betaalt, en verkoopt daarna. Zaad",
+          lang,
+        )} {run.seed}
         {run.daily ? ` · ${tx("daily", "dagelijks", lang)}` : ""}
       </p>
       <div className="mt-4 grid gap-3">
@@ -401,19 +420,37 @@ function Road({
 function stake(kind: string, lang: Lang) {
   if (kind === "rest") return tx("Mend, or temper one card.", "Heel, of temper één kaart.", lang);
   if (kind === "event") return tx("A choice with a real price.", "Een keuze met een echte prijs.", lang);
-  if (kind === "library") return tx("Learn one card, or walk away.", "Leer één kaart, of loop weg.", lang);
+  if (kind === "library") return tx("A relic, then a spell. The stall is optional.", "Een relikwie, daarna een spreuk. De kraam is optioneel.", lang);
   if (kind === "combat") return tx("A fight. Then choose a card.", "Een gevecht. Daarna een kaart.", lang);
-  if (kind === "elite") return tx("Harder fight. More gold.", "Zwaarder gevecht. Meer goud.", lang);
-  if (kind === "shop") return tx("Spend gold on cards and steel.", "Besteed goud aan kaarten en staal.", lang);
+  if (kind === "elite") return tx("Harder fight. A relic you use before the stall.", "Zwaarder gevecht. Een relikwie voor de kraam.", lang);
+  if (kind === "shop") return tx("Relic 50, card 25, remove 25. Bandages make change.", "Relikwie 50, kaart 25, weghalen 25. Verband maakt wisselgeld.", lang);
   return tx("He falls. The empty armour stands up.", "Hij valt. Het lege harnas staat op.", lang);
 }
 
-function Fireplace({ run, lang, onRest, onForge }: { run: Run; lang: Lang; onRest: () => void; onForge: (uid: string) => void }) {
+function Fireplace({
+  run,
+  lang,
+  onRest,
+  onForge,
+  onPurse,
+}: {
+  run: Run;
+  lang: Lang;
+  onRest: () => void;
+  onForge: (uid: string) => void;
+  onPurse: () => void;
+}) {
   return (
     <section className="grid gap-2">
       <h1 className="font-display text-4xl leading-none">{tx("Fireplace", "Haard", lang)}</h1>
       <p className="text-sm text-cream/70">{tx("Choose one. The stairs wait.", "Kies één. De trap wacht.", lang)}</p>
       <Door onClick={onRest} title={tx("Rest by the fire", "Rust bij het vuur", lang)} detail={tx("Mend about a third of your health.", "Heel ongeveer een derde van je leven.", lang)} />
+      <Door
+        onClick={onPurse}
+        disabled={run.gold <= 0}
+        title={tx(`Feed the fire ${run.gold} gold`, `Voer het vuur ${run.gold} goud`, lang)}
+        detail={tx("The purse ends empty. The door down the hall likes that.", "De beurs eindigt leeg. De deur verderop houdt daarvan.", lang)}
+      />
       {run.deck.map((card) => {
         const def = CARD_MAP[card.id];
         if (!def || card.plus >= 6) return null;
@@ -471,9 +508,19 @@ function Mystery({ run, lang, onChoose }: { run: Run; lang: Lang; onChoose: (cho
       {event === "door" || !event ? (
         <>
           <p className="text-sm text-cream/70">
-            {tx("It asks for Lotil, an empty wallet, or exactly seven cards. Missing that still leaves a way through.", "Hij vraagt om Lotil, een lege beurs, of precies zeven kaarten. Zonder dat is er nog een weg.", lang)}
+            {tx(
+              "Burn three cards to reach seven, bring Lotil, or arrive with an empty purse.",
+              "Verbrand drie kaarten tot zeven, breng Lotil mee, of kom met een lege beurs.",
+              lang,
+            )}
           </p>
-          <Door onClick={() => onChoose("try")} title={tx("Try the inscription", "Probeer het opschrift", lang)} detail={tx("A bonus, never a dead end.", "Een extraatje, nooit een doodlopende weg.", lang)} />
+          <Door
+            disabled={run.deck.length < 8}
+            onClick={() => onChoose("trim")}
+            title={tx("Burn three cards", "Verbrand drie kaarten", lang)}
+            detail={tx("A fresh deck of ten becomes seven. The door pays a relic.", "Een vers deck van tien wordt zeven. De deur betaalt een relikwie.", lang)}
+          />
+          <Door onClick={() => onChoose("try")} title={tx("Try the inscription", "Probeer het opschrift", lang)} detail={tx("Lotil, an empty purse, or seven cards already in hand.", "Lotil, een lege beurs, of al zeven kaarten.", lang)} />
           <Door onClick={() => onChoose("pass")} title={tx("Pass the door", "Loop de deur voorbij", lang)} detail={tx("The stairs continue.", "De trap gaat verder.", lang)} />
         </>
       ) : null}
@@ -525,22 +572,22 @@ function Shop({
       {shop?.cards.map((id) => {
         const def = CARD_MAP[id];
         if (!def) return null;
-        return <Door key={id} onClick={() => onBuyCard(id)} title={`${text(def.name, lang)} · 40g`} detail={text(def.text, lang)} />;
+        return <Door key={id} onClick={() => onBuyCard(id)} title={`${text(def.name, lang)} · ${PRICES.card}g`} detail={text(def.text, lang)} />;
       })}
       {relic && !run.relics.includes(relic.id) ? (
-        <Door onClick={onBuyRelic} title={`${text(relic.name, lang)} · 70g`} detail={text(relic.text, lang)} />
+        <Door onClick={onBuyRelic} title={`${text(relic.name, lang)} · ${PRICES.relic}g`} detail={text(relic.text, lang)} />
       ) : null}
-      <Door onClick={onHeal} title={tx("Bandages · 25g", "Verband · 25g", lang)} detail={tx("Mend 20.", "Heel 20.", lang)} />
+      <Door onClick={onHeal} title={`${tx("Bandages", "Verband", lang)} · ${PRICES.heal}g`} detail={tx("Mend 20.", "Heel 20.", lang)} />
       {run.deck.map((card) => {
         const def = CARD_MAP[card.id];
         if (!def) return null;
         return (
           <div key={card.uid} className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => onRemove(card.uid)} className="rounded-2xl border border-cream/15 px-3 py-2 text-left text-sm">
-              {tx("Remove", "Weg", lang)} {text(def.name, lang)} · 30g
+              {tx("Remove", "Weg", lang)} {text(def.name, lang)} · {PRICES.remove}g
             </button>
             <button type="button" disabled={card.plus >= 6} onClick={() => onUpgrade(card.uid)} className="rounded-2xl border border-cream/15 px-3 py-2 text-left text-sm disabled:opacity-40">
-              {tx("Upgrade", "Versterk", lang)} +3 · 50g
+              {tx("Upgrade", "Versterk", lang)} +3 · {PRICES.upgrade}g
             </button>
           </div>
         );
@@ -550,16 +597,47 @@ function Shop({
   );
 }
 
-function Reward({ run, lang, onTake }: { run: Run; lang: Lang; onTake: (id: string | null) => void }) {
+function Reward({
+  run,
+  lang,
+  onTake,
+  onHold,
+  onRelic,
+}: {
+  run: Run;
+  lang: Lang;
+  onTake: (id: string | null) => void;
+  onHold: (id: RelicId) => void;
+  onRelic: (id: RelicId | null) => void;
+}) {
+  const relicPick = run.rewardTag === "relic";
+  const relics = run.relicChoices ?? [];
   return (
     <section className="grid gap-2">
-      <h1 className="font-display text-4xl leading-none">{tx("Take one", "Neem één", lang)}</h1>
-      {run.reward?.map((id) => {
-        const def = CARD_MAP[id];
-        if (!def) return null;
-        return <Door key={id} onClick={() => onTake(id)} title={`${text(def.name, lang)} · ${def.cost}`} detail={text(def.text, lang)} />;
-      })}
-      <Door onClick={() => onTake(null)} title={tx("Skip", "Sla over", lang)} detail={tx("Keep the deck as it is.", "Houd het deck zoals het is.", lang)} />
+      <h1 className="font-display text-4xl leading-none">{relicPick ? tx("Take a relic", "Neem een relikwie", lang) : tx("Take one", "Neem één", lang)}</h1>
+      {!relicPick && relics.length
+        ? relics.map((id) => {
+            const relic = RELIC_MAP[id];
+            if (!relic) return null;
+            return <Door key={id} onClick={() => onHold(id)} title={text(relic.name, lang)} detail={text(relic.text, lang)} />;
+          })
+        : null}
+      {relicPick
+        ? relics.map((id) => {
+            const relic = RELIC_MAP[id];
+            if (!relic) return null;
+            return <Door key={id} onClick={() => onRelic(id)} title={text(relic.name, lang)} detail={text(relic.text, lang)} />;
+          })
+        : run.reward?.map((id) => {
+            const def = CARD_MAP[id];
+            if (!def) return null;
+            return <Door key={id} onClick={() => onTake(id)} title={`${text(def.name, lang)} · ${def.cost}`} detail={text(def.text, lang)} />;
+          })}
+      <Door
+        onClick={() => (relicPick ? onRelic(null) : onTake(null))}
+        title={tx("Skip", "Sla over", lang)}
+        detail={relicPick ? tx("Leave the relic and walk on.", "Laat het relikwie liggen en loop door.", lang) : tx("Keep the deck as it is.", "Houd het deck zoals het is.", lang)}
+      />
     </section>
   );
 }

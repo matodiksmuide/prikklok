@@ -80,7 +80,7 @@ export const RELICS: { id: RelicId; name: Line; text: Line }[] = [
   { id: "phoenix", name: { en: "Phoenix Feather", nl: "Feniksveer" }, text: { en: "Survive one fatal blow this expedition.", nl: "Overleef één dodelijke klap deze tocht." } },
   { id: "hourglass", name: { en: "Forgotten Hourglass", nl: "Vergeten zandloper" }, text: { en: "Repeat the last action once each battle.", nl: "Herhaal de laatste actie één keer per gevecht." } },
   { id: "pouch", name: { en: "Bottomless Pouch", nl: "Bodemloze buidel" }, text: { en: "Keep up to 2 energy.", nl: "Bewaar tot 2 energie." } },
-  { id: "banner", name: { en: "Royal Banner", nl: "Koninklijke banier" }, text: { en: "Companion hits 3 harder.", nl: "Metgezel slaat 3 harder." } },
+  { id: "banner", name: { en: "Royal Banner", nl: "Koninklijke banier" }, text: { en: "Companion hits 3 harder. Lotil starts each turn with 6 armour.", nl: "Metgezel slaat 3 harder. Lotil begint elke beurt met 6 pantser." } },
   { id: "crown", name: { en: "Glass Crown", nl: "Glazen kroon" }, text: { en: "Double hit damage. Lower max health by 25%.", nl: "Dubbele trefferschade. Max leven −25%." } },
   { id: "bell", name: { en: "Thunder Bell", nl: "Donderbel" }, text: { en: "Every 4th card calls a lightning bolt.", nl: "Elke 4e kaart roept bliksem." } },
   { id: "pocket", name: { en: "Pocket Dimension", nl: "Zakdimensie" }, text: { en: "Keep unplayed cards.", nl: "Bewaar ongebruikte kaarten." } },
