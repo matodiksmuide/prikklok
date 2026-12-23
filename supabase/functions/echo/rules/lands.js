@@ -74,4 +74,5 @@ export const LANDS = {
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
   ] },
   park: { HOMES: [], FINDS: [] },
+  echoes: { HOMES: [], FINDS: [] },
 };

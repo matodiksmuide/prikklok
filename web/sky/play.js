@@ -1,7 +1,7 @@
 // CLOUD GARDEN: the page that opens the game by itself (play.html). Nothing goes to a server: the rules run here
 // and what you have is kept in this browser.
 // ?lang=zh the other language, ?tier=low|medium|high a fixed picture quality, ?fresh=1 begin all over again,
-// ?place=lotus|clockwork|roofs|sky|tree one of the older gardens (only to walk in).
+// ?place=lotus|clockwork|roofs|sky|tree one of the older gardens (only to walk in). ?place=echoes the small echo castle.
 // To try things out: ?at=resto|front|bar|south|veranda|terrace|lawn|... begin at the restaurant (HERE in echo/resto.js), &yaw=1.57 where you look, &who=xin,
 // &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay.
 import { start } from './main.js';
